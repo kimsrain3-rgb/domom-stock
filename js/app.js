@@ -177,7 +177,7 @@ function setupLoginForm() {
 
 // ── 내 비밀번호 변경 ────────────────────────────────────────
 function passwordProblem(pw) {
-  if (!pw.trim() || Array.from(pw).length < 12) return '비밀번호를 12자 이상 입력해 주세요.';
+  if (!pw.trim() || Array.from(pw).length < 8) return '비밀번호를 8자 이상 입력해 주세요.';
   if (new TextEncoder().encode(pw).length > 72) return '비밀번호는 72바이트까지 가능합니다. 한글은 한 글자에 3바이트입니다.';
   return '';
 }

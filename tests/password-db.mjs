@@ -11,7 +11,7 @@ const migration = readFileSync(
 const one = async (query, params = []) => Object.values((await db.query(query, params)).rows[0])[0];
 const rand = () => randomBytes(32).toString('hex');
 const old = rand(),
-  newer = rand(),
+  newer = rand().slice(0, 8),
   proof = rand(),
   other = rand();
 const fingerprint = createHash('sha256')
@@ -60,8 +60,9 @@ try {
   assert.equal((await change('owner', old, newer, other)).error, 'approval');
   assert.equal((await change('owner', other, newer, proof)).error, 'credentials');
   assert.equal((await change('owner', old, old, proof)).error, 'same');
-  for (const invalid of ['', null, 'A'.repeat(11), '한'.repeat(25), ' '.repeat(15)])
-    await assert.rejects(() => change('owner', old, invalid, proof), /12자/);
+  for (const invalid of ['', null, 'A'.repeat(7), '한'.repeat(25), ' '.repeat(15)])
+    await assert.rejects(() => change('owner', old, invalid, proof), /8자/);
+  assert.equal(newer.length, 8);
   assert.ok((await change('owner', old, newer, proof)).success);
   assert.equal(await expiry(), null);
   await assert.rejects(() => login('owner', old), /틀렸/);
@@ -76,16 +77,16 @@ try {
     () => one("select public.create_user($1,'new',$2,'Staff','staff')", [original.token, other]),
     /관리자/,
   );
-  assert.ok(
-    (await one("select public.create_user($1,'new',$2,'Staff','staff')", [fresh.token, other])).success,
-  );
-  assert.equal((await login('new', other)).role, 'staff');
+  const create = pw => one("select public.create_user($1,'new',$2,'Staff','staff')", [fresh.token, pw]);
+  await assert.rejects(() => create(other.slice(0, 7)), /8자/);
+  assert.ok((await create(other.slice(0, 8))).success);
+  assert.equal((await login('new', other.slice(0, 8))).role, 'staff');
   assert.ok((await change('owner', newer, other, null)).success);
   assert.equal((await login('owner', other)).role, 'admin');
   assert.ok((await change('employee', old, newer, null)).success);
   assert.equal((await login('employee', newer)).role, 'staff');
   console.log(
-    'PASS: permissions, sign-in, null/invalid inputs, expired and wrong proof, identity binding, single use, session revocation, bcrypt, subsequent password change, unrelated accounts, new staff.',
+    'PASS: 7 rejected, 8 accepted, permissions, sign-in, null/invalid inputs, expired and wrong proof, identity binding, single use, session revocation, bcrypt, subsequent password change, unrelated accounts, new staff.',
   );
 } catch (e) {
   console.error(

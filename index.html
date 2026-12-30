@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
   <meta name="theme-color" content="#4A6741">
   <title>두맘코튼 재고관리</title>
-  <link rel="stylesheet" href="css/style.css?v=account-1">
+  <link rel="stylesheet" href="css/style.css?v=account-2">
 </head>
 <body>
 
@@ -54,7 +54,7 @@
     <div class="form-group">
       <label for="change-new">새 비밀번호</label>
       <input id="change-new" type="password" autocomplete="new-password" aria-describedby="password-rule" required>
-      <small id="password-rule">12자 이상, 72바이트 이하 (한글만 쓰면 최대 24자)</small>
+      <small id="password-rule">8자 이상, 72바이트 이하 (한글만 쓰면 최대 24자)</small>
     </div>
     <div class="form-group">
       <label for="change-repeat">새 비밀번호 확인</label>
@@ -237,7 +237,7 @@
         <h3>직원 계정 추가</h3>
         <form id="form-add-user">
           <input type="text" id="new-user-id"   placeholder="아이디">
-          <input type="password" id="new-user-pw" autocomplete="new-password" placeholder="초기 비밀번호 (12자 이상)">
+          <input type="password" id="new-user-pw" autocomplete="new-password" placeholder="초기 비밀번호 (8자 이상)">
           <input type="text" id="new-user-name" placeholder="이름">
           <select id="new-user-role">
             <option value="staff">직원</option>
@@ -268,7 +268,7 @@
 <div id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/app.js?v=account-1"></script>
+<script src="js/app.js?v=account-2"></script>
 <script src="js/backup.js?v=inventory-1"></script>
 </body>
 </html>

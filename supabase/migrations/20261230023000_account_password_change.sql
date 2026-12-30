@@ -42,8 +42,8 @@ revoke all on function domom_private.password_matches(public.users,text) from pu
 create or replace function domom_private.check_new_password(pw text)
 returns void language plpgsql security invoker set search_path = '' as $$
 begin
-  if pw is null or char_length(pw) < 12 or pw !~ '[^[:space:]]' or octet_length(pw) > 72 then
-    raise exception '새 비밀번호는 공백만 사용하지 말고 12자 이상, 72바이트 이하로 입력해 주세요.';
+  if pw is null or char_length(pw) < 8 or pw !~ '[^[:space:]]' or octet_length(pw) > 72 then
+    raise exception '새 비밀번호는 공백만 사용하지 말고 8자 이상, 72바이트 이하로 입력해 주세요.';
   end if;
 end;
 $$;

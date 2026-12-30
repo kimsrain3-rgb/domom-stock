@@ -14,7 +14,7 @@ try {
       isLogin = false;
     const rand = () => randomBytes(16).toString('hex');
     const current = rand(),
-      newer = rand();
+      newer = rand().slice(0, 8);
     page.on('pageerror', (e) => issues.push(e.name));
     await page.route('**/*', async (route) => {
       const url = new URL(route.request().url());
@@ -100,7 +100,9 @@ try {
     };
     await change(newer, current);
     assert.equal(calls, 0);
-    await change(newer.slice(0, 6), newer.slice(0, 6));
+    assert.equal(newer.length, 8);
+    await change(newer.slice(0, 7), newer.slice(0, 7));
+    assert.match(await q('change-error').textContent(), /8자/);
     assert.equal(calls, 0);
     await change(newer, newer);
     await page.getByText(/최초 변경 승인을/).waitFor({ timeout: 3000 });
@@ -143,7 +145,7 @@ try {
     await q('cancel-change').click();
     assert.deepEqual(issues, []);
     console.log(
-      'PASS Edge mock ' + width + 'px, approval, input checks, logout, login, settings and storage',
+      'PASS: 7 rejected, 8 accepted. Edge mock ' + width + 'px, approval, input checks, logout, login, settings and storage',
     );
     await page.close();
   }
