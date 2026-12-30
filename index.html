@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
   <meta name="theme-color" content="#4A6741">
   <title>두맘코튼 재고관리</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=account-1">
 </head>
 <body>
 
@@ -22,7 +22,8 @@
       <h1>DO.MOM Cotton</h1>
       <p>두맘코튼 재고관리</p>
     </div>
-    <form id="login-form">
+    <p class="account-notice hidden" role="status" id="login-notice"></p>
+    <form id="login-form" method="post">
       <div class="form-group">
         <label for="login-id">아이디</label>
         <input type="text" id="login-id" autocomplete="username" autocapitalize="off" required>
@@ -32,10 +33,48 @@
         <input type="password" id="login-pw" autocomplete="current-password" required>
       </div>
       <button type="submit" class="btn-primary" id="login-btn">로그인</button>
-      <p class="error-msg" id="login-error"></p>
+      <p class="error-msg" role="alert" id="login-error"></p>
     </form>
+    <button type="button" class="open-password" id="login-change" aria-haspopup="dialog">비밀번호 변경</button>
   </div>
 </div>
+
+<dialog id="password-dialog" aria-labelledby="password-title">
+  <form id="password-form" method="post">
+    <h2 id="password-title">비밀번호 변경</h2>
+    <p class="password-help">변경하면 이 계정으로 로그인한 기기에서 모두 로그아웃됩니다.</p>
+    <div class="form-group">
+      <label for="change-id">아이디</label>
+      <input id="change-id" type="text" autocomplete="username" autocapitalize="off" required>
+    </div>
+    <div class="form-group">
+      <label for="change-current">현재 비밀번호</label>
+      <input id="change-current" type="password" autocomplete="current-password" required>
+    </div>
+    <div class="form-group">
+      <label for="change-new">새 비밀번호</label>
+      <input id="change-new" type="password" autocomplete="new-password" aria-describedby="password-rule" required>
+      <small id="password-rule">12자 이상, 72바이트 이하 (한글만 쓰면 최대 24자)</small>
+    </div>
+    <div class="form-group">
+      <label for="change-repeat">새 비밀번호 확인</label>
+      <input id="change-repeat" type="password" autocomplete="new-password" required>
+    </div>
+    <p class="account-notice hidden" role="status" id="approval-notice"></p>
+    <details id="approval-details">
+      <summary>기존 관리자 계정의 첫 변경 승인</summary>
+      <p>처음 한 번만 프로젝트 소유자의 승인이 필요합니다. 승인 후에는 이 창을 닫거나 새로고침하지 마세요.</p>
+      <div>요청 번호</div>
+      <code id="approval-id"></code>
+      <button type="button" id="check-approval">승인 확인</button>
+    </details>
+    <p class="error-msg" id="change-error" role="alert"></p>
+    <div class="password-actions">
+      <button type="button" id="cancel-change">취소</button>
+      <button type="submit" class="btn-primary" id="save-change">비밀번호 변경</button>
+    </div>
+  </form>
+</dialog>
 
 <!-- ── 메인 앱 ────────────────────────────────────────── -->
 <div id="app" class="hidden">
@@ -52,8 +91,8 @@
     <button class="tab-btn" data-tab="dashboard">재고현황</button>
     <button class="tab-btn" data-tab="record">입출고</button>
     <button class="tab-btn" data-tab="history">기록</button>
-    <button class="tab-btn hidden" data-tab="chat" id="tab-chat">채팅</button>
-    <button class="tab-btn hidden" data-tab="settings" id="tab-settings">설정</button>
+    <button class="tab-btn hidden" data-tab="chat" id="nav-chat">채팅</button>
+    <button class="tab-btn hidden" data-tab="settings" id="nav-settings">설정</button>
   </nav>
 
   <!-- 컨텐츠 영역 -->
@@ -168,6 +207,11 @@
       </div>
 
       <div class="settings-section">
+        <h3>내 계정</h3>
+        <button type="button" class="btn-save" id="settings-change" aria-haspopup="dialog">비밀번호 변경</button>
+      </div>
+
+      <div class="settings-section">
         <h3>💬 AI 채팅 서버 (선택사항)</h3>
         <form id="form-gas-url">
           <input type="text" id="input-gas-url" placeholder="채팅용 Google Apps Script URL">
@@ -193,7 +237,7 @@
         <h3>직원 계정 추가</h3>
         <form id="form-add-user">
           <input type="text" id="new-user-id"   placeholder="아이디">
-          <input type="text" id="new-user-pw"   placeholder="초기 비밀번호">
+          <input type="password" id="new-user-pw" autocomplete="new-password" placeholder="초기 비밀번호 (12자 이상)">
           <input type="text" id="new-user-name" placeholder="이름">
           <select id="new-user-role">
             <option value="staff">직원</option>
@@ -224,7 +268,7 @@
 <div id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/app.js"></script>
+<script src="js/app.js?v=account-1"></script>
 <script src="js/backup.js?v=inventory-1"></script>
 </body>
 </html>

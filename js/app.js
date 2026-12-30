@@ -73,13 +73,20 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   renderColorGrid();
   setupLoginForm();
+  setupPasswordChange();
+  window.addEventListener('storage', event => {
+    if (event.key === 'domom_last_pw' && event.newValue === null) {
+      $('login-pw').value = '';
+      $('change-current').value = '';
+    }
+  });
   setupTabs();
   setupRecordWorkflow();
   setupHistory();
   setupChat();
   setupSettings();
 
-  // 저장된 아이디/비밀번호 자동 채우기
+  // 이전 버전에 저장된 값만 최초 변경에 사용할 수 있도록 유지한다.
   const lastId = localStorage.getItem('domom_last_id');
   if (lastId) $('login-id').value = lastId;
   const lastPw = localStorage.getItem('domom_last_pw');
@@ -90,13 +97,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       const { data, error } = await sb.rpc('verify_token', { p_token: state.token });
       if (error || !data || data.error) {
-        clearSession();
+        logout();
       } else {
+        state.userId = data.user_id;
+        state.role = data.role;
+        state.name = data.name;
         showApp();
         return;
       }
     } catch {
-      clearSession();
+      logout();
     }
   }
 });
@@ -134,6 +144,8 @@ function setupLoginForm() {
     const id  = $('login-id').value.trim();
     const pw  = $('login-pw').value;
     $('login-error').textContent = '';
+    $('login-notice').classList.add('hidden');
+    $('login-change').disabled = true;
     $('login-btn').disabled = true;
     $('login-btn').textContent = '로그인 중...';
 
@@ -146,15 +158,163 @@ function setupLoginForm() {
       state.role   = data.role;
       state.name   = data.name;
       state.userId = id;
+      if (localStorage.getItem('domom_last_id') !== id || localStorage.getItem('domom_last_pw') !== pw) {
+        localStorage.removeItem('domom_last_pw');
+      }
       localStorage.setItem('domom_last_id', id);
-      localStorage.setItem('domom_last_pw', pw);
+      $('login-pw').value = localStorage.getItem('domom_last_pw') || '';
       saveSession();
       showApp();
     } catch (err) {
       $('login-error').textContent = err.message;
     } finally {
+      $('login-change').disabled = false;
       $('login-btn').disabled = false;
       $('login-btn').textContent = '로그인';
+    }
+  });
+}
+
+// ── 내 비밀번호 변경 ────────────────────────────────────────
+function passwordProblem(pw) {
+  if (!pw.trim() || Array.from(pw).length < 12) return '비밀번호를 12자 이상 입력해 주세요.';
+  if (new TextEncoder().encode(pw).length > 72) return '비밀번호는 72바이트까지 가능합니다. 한글은 한 글자에 3바이트입니다.';
+  return '';
+}
+
+function setupPasswordChange() {
+  const dialog = $('password-dialog');
+  const form = $('password-form');
+  const id = $('change-id');
+  const current = $('change-current');
+  const next = $('change-new');
+  const repeat = $('change-repeat');
+  const error = $('change-error');
+  const save = $('save-change');
+  const details = $('approval-details');
+  const notice = $('approval-notice');
+  const request = $('approval-id');
+  const check = $('check-approval');
+  const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  let proof = '';
+  let busy = false;
+
+  // Only the fingerprint is shown. The random proof lives in this open dialog only.
+  async function refreshRequest() {
+    const user = id.value.trim();
+    const nonce = proof;
+    notice.classList.add('hidden');
+    request.textContent = '';
+    check.disabled = true;
+    if (!user || !nonce) return;
+    const bytes = new TextEncoder().encode(nonce + ':' + user);
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    if (nonce !== proof || id.value.trim() !== user) return;
+    request.textContent = hex(new Uint8Array(digest));
+    check.disabled = false;
+  }
+
+  function openChange() {
+    if (busy || dialog.open) return;
+    form.reset();
+    error.textContent = '';
+    details.open = false;
+    id.readOnly = Boolean(state.token);
+    id.value = state.token ? state.userId : $('login-id').value.trim();
+    current.value = id.value === $('login-id').value.trim() ? $('login-pw').value : '';
+    proof = hex(crypto.getRandomValues(new Uint8Array(32)));
+    dialog.showModal();
+    refreshRequest();
+    (id.value ? (current.value ? next : current) : id).focus();
+  }
+
+  $('login-change').addEventListener('click', openChange);
+  $('settings-change').addEventListener('click', openChange);
+  $('cancel-change').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+  dialog.addEventListener('close', () => {
+    proof = '';
+    form.reset();
+    request.textContent = '';
+    notice.classList.add('hidden');
+  });
+  id.addEventListener('input', () => {
+    current.value = '';
+    refreshRequest();
+  });
+
+  check.addEventListener('click', async () => {
+    const fingerprint = request.textContent;
+    if (!fingerprint || busy) return;
+    check.disabled = true;
+    error.textContent = '';
+    try {
+      const { data, error: problem } = await sb.rpc('password_approval_expiry', { p_request_id: fingerprint });
+      if (problem) throw problem;
+      if (request.textContent !== fingerprint || !dialog.open) return;
+      if (!data) {
+        notice.classList.add('hidden');
+        error.textContent = '아직 승인되지 않았거나 승인이 만료됐습니다.';
+        return;
+      }
+      const until = new Date(data).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+      notice.textContent = '첫 변경 승인 완료 · ' + until + '까지 이 창에서 변경하세요.';
+      notice.classList.remove('hidden');
+      details.open = false;
+      (current.value ? next : current).focus();
+    } catch {
+      if (request.textContent === fingerprint) error.textContent = '승인 확인에 실패했습니다. 연결을 확인해 주세요.';
+    } finally {
+      if (request.textContent === fingerprint) check.disabled = false;
+    }
+  });
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (busy) return;
+    const user = id.value.trim();
+    let problem = !user ? '아이디를 입력해 주세요.' : passwordProblem(next.value);
+    if (!problem && next.value !== repeat.value) problem = '새 비밀번호가 서로 다릅니다.';
+    if (!problem && current.value === next.value) problem = '현재 비밀번호와 다른 비밀번호를 입력해 주세요.';
+    error.textContent = problem;
+    if (problem) return;
+
+    busy = true;
+    for (const control of form.elements) control.disabled = true;
+    save.textContent = '변경 중…';
+    try {
+      const { data, error: failure } = await sb.rpc('change_my_password', {
+        p_id: user, p_current_pw: current.value, p_new_pw: next.value, p_proof: proof
+      });
+      if (failure || !data) throw new Error();
+      if (!data.success) {
+        if (data.error === 'approval') {
+          details.open = true;
+          notice.classList.add('hidden');
+          error.textContent = '이 창에서 최초 변경 승인을 받은 뒤 다시 시도해 주세요.';
+        } else if (data.error === 'credentials') {
+          error.textContent = '아이디 또는 현재 비밀번호를 확인해 주세요.';
+        } else {
+          error.textContent = '변경되지 않았습니다. 입력 내용을 확인해 주세요.';
+        }
+        return;
+      }
+      // The server has already revoked all sessions for this account.
+      dialog.close();
+      localStorage.removeItem('domom_last_pw');
+      localStorage.setItem('domom_last_id', user);
+      logout();
+      $('login-pw').value = '';
+      $('login-error').textContent = '';
+      $('login-notice').textContent = '비밀번호가 변경되었습니다. 새 비밀번호로 로그인해 주세요.';
+      $('login-notice').classList.remove('hidden');
+      $('login-pw').focus();
+    } catch {
+      error.textContent = '변경 결과를 확인하지 못했습니다. 새 비밀번호로 로그인해 보세요.';
+    } finally {
+      busy = false;
+      for (const control of form.elements) control.disabled = false;
+      save.textContent = '비밀번호 변경';
     }
   });
 }
@@ -165,8 +325,8 @@ function showApp() {
   $('header-name').textContent = `${state.name} (${state.role === 'admin' ? '관리자' : '직원'})`;
 
   if (state.role === 'admin') {
-    $('tab-chat').classList.remove('hidden');
-    $('tab-settings').classList.remove('hidden');
+    $('nav-chat').classList.remove('hidden');
+    $('nav-settings').classList.remove('hidden');
   }
 
   loadStock();
@@ -202,8 +362,8 @@ function logout() {
   const lastPw = localStorage.getItem('domom_last_pw');
   $('login-id').value = lastId || '';
   $('login-pw').value = lastPw || '';
-  $('tab-chat').classList.add('hidden');
-  $('tab-settings').classList.add('hidden');
+  $('nav-chat').classList.add('hidden');
+  $('nav-settings').classList.add('hidden');
 }
 
 // ── 재고 로드 (Supabase 직접 조회) ──────────────────────────
@@ -457,16 +617,19 @@ async function loadHistory() {
       item.innerHTML = `
         <div class="history-swatch" style="background:${c.hex};background-image:url(${swatchImg});background-size:cover;background-position:center"></div>
         <div class="history-info">
-          <div class="h-color">${colorNo} ${h.color_name}</div>
-          <div class="h-meta">${h.date} ${meta ? '· ' + meta : ''}</div>
+          <div class="h-color"></div>
+          <div class="h-meta"></div>
         </div>
-        <span class="history-type-badge ${h.type === '입고' ? 'in' : 'out'}">${h.type}</span>
+        <span class="history-type-badge ${h.type === '입고' ? 'in' : 'out'}"></span>
         <span class="history-qty">${h.quantity}볼</span>
       `;
+      item.querySelector('.h-color').textContent = colorNo + ' ' + h.color_name;
+      item.querySelector('.h-meta').textContent = h.date + (meta ? ' · ' + meta : '');
+      item.querySelector('.history-type-badge').textContent = h.type;
       list.appendChild(item);
     });
   } catch (e) {
-    list.innerHTML = `<p style="color:#E30B5C;text-align:center;padding:20px">${e.message}</p>`;
+    list.textContent = e.message;
   }
 }
 
@@ -555,10 +718,12 @@ function setupSettings() {
   $('form-add-user').addEventListener('submit', async e => {
     e.preventDefault();
     const userId = $('new-user-id').value.trim();
-    const pw     = $('new-user-pw').value.trim();
+    const pw     = $('new-user-pw').value;
     const name   = $('new-user-name').value.trim();
     const role   = $('new-user-role').value;
     if (!userId || !pw || !name) { showToast('모든 항목을 입력해주세요', 'error'); return; }
+    const problem = passwordProblem(pw);
+    if (problem) { showToast(problem, 'error'); return; }
     try {
       const { data, error } = await sb.rpc('create_user', {
         p_token:   state.token,

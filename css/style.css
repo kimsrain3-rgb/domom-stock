@@ -109,6 +109,40 @@ input  { font-family: inherit; }
   text-align: center; margin-top: 12px; min-height: 20px;
 }
 
+/* ── 내 비밀번호 변경 ─────────────────────────────────── */
+.open-password {
+  display: block; margin: 0 auto; padding: 10px 16px;
+  font-size: 14px; font-weight: 600; background: none; color: var(--brand-green);
+  text-decoration: underline; text-underline-offset: 4px;
+}
+#password-dialog {
+  margin: auto; padding: clamp(18px, 5vw, 28px); width: min(420px, 94vw);
+  max-height: 94dvh; background: white; color: var(--text-dark);
+  border: 0; border-radius: 16px; box-shadow: var(--shadow); overscroll-behavior: contain;
+}
+#password-dialog::backdrop { background: rgb(27 38 24 / 50%); }
+#password-title { color: var(--brand-green); font-size: 21px; }
+.password-help, #password-rule, #approval-details {
+  display: block; font-size: 13px; color: var(--text-mid); word-break: keep-all;
+}
+.password-help { margin: 6px 0 16px; }
+#password-rule { margin-top: 5px; }
+#password-form .form-group { margin-bottom: 12px; }
+#password-form input { font-size: 16px; padding: 10px; }
+#approval-details { padding: 10px 12px; background: var(--brand-light); border-radius: 8px; }
+#approval-details summary { cursor: pointer; font-weight: 600; color: var(--brand-green); }
+#approval-details p { margin: 8px 0; }
+#approval-id { display: block; overflow-wrap: anywhere; user-select: all; margin: 4px 0 8px; }
+#check-approval { color: var(--brand-green); background: white; border-radius: 6px; padding: 9px 14px; }
+.account-notice {
+  font-size: 14px; padding: 12px; background: #edf5e9; color: #305025;
+  border-radius: 8px; margin-bottom: 12px; word-break: keep-all;
+}
+#change-error { margin: 10px 0; min-height: 0; word-break: keep-all; }
+.password-actions { display: flex; gap: 10px; margin-top: 16px; }
+.password-actions button { margin: 0; font-size: 15px; }
+#cancel-change { background: var(--brand-light); color: var(--text-dark); border-radius: 8px; flex: 0 0 28%; }
+
 /* ── 앱 레이아웃 ──────────────────────────────────────────── */
 #app {
   display: flex; flex-direction: column;
