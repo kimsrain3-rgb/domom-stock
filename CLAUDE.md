@@ -17,8 +17,8 @@
 ## Supabase 정보
 - **프로젝트**: domom-stock (Tokyo 리전)
 - **URL**: https://enfxhsautrsmvokumcmx.supabase.co
-- **Publishable Key**: sb_publishable_lUY2T2L_WGDMIP76iIG2ow_E8Kpq9v3
-- **관리자**: ccomzpapa / 4936
+- 접속 설정은 공개용 클라이언트 설정만 사용합니다.
+- 실제 계정명, 비밀번호, 인증용 값은 문서나 커밋에 남기지 않습니다.
 
 ## 데이터베이스 구조
 
@@ -34,9 +34,9 @@
 - `add_record(p_token, p_color_no, p_color_name, p_type, p_quantity, p_memo, p_user_id, p_date)` - 입출고 등록
 - `create_user(p_token, p_user_id, p_pw, p_name, p_role)` - 직원 계정 추가 (관리자만)
 
-### 비밀번호 해싱
-- `encode(digest(salt || password, 'sha256'), 'hex')`
-- 관리자 솔트: `domom2024salt01`
+### 내 비밀번호 변경
+- 로그인 화면 또는 설정에서 본인이 직접 변경합니다. 기존 관리자 계정의 최초 변경은 프로젝트 소유자 승인이 필요합니다.
+- 운영 절차와 테스트는 README.md 참고. 새 비밀번호는 서버에서 bcrypt로 저장하며 변경한 계정의 모든 세션을 종료합니다.
 
 ## 🚨 데이터 보호 규칙 (절대 어기지 말 것!)
 
